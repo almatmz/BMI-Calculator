@@ -1,27 +1,20 @@
 const express = require("express");
-const bodyParser = require("body-parser");
 const path = require("path");
 const fs = require("fs");
 
 const app = express();
 const port = 3000;
 
-app.use(bodyParser.urlencoded({ extended: true }));
+app.use(express.urlencoded({ extended: true }));
 
 app.use(express.static(path.join(__dirname, "public")));
 
 const getHtmlPage = () => {
-  const filePath = path.join(__dirname, "index.html");
-  return fs.readFileSync(filePath, "utf8");
+  return fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
 };
 
-app.get("/style.css", (req, res) => {
-  res.sendFile(path.join(__dirname, "style.css"));
-});
-
 app.get("/", (req, res) => {
-  let html = getHtmlPage();
-  html = html.replace("", "");
+  const html = getHtmlPage().replace("{{result}}", "");
   res.send(html);
 });
 
@@ -29,7 +22,6 @@ app.post("/calculate-bmi", (req, res) => {
   const weight = parseFloat(req.body.weight);
   const height = parseFloat(req.body.height);
 
-  let html = getHtmlPage();
   let resultHtml = "";
 
   if (!weight || !height || weight <= 0 || height <= 0) {
@@ -43,10 +35,10 @@ app.post("/calculate-bmi", (req, res) => {
     if (bmi < 18.5) {
       category = "Underweight";
       colorClass = "text-blue";
-    } else if (bmi >= 18.5 && bmi < 24.9) {
+    } else if (bmi < 24.9) {
       category = "Normal weight";
       colorClass = "text-green";
-    } else if (bmi >= 25 && bmi < 29.9) {
+    } else if (bmi < 29.9) {
       category = "Overweight";
       colorClass = "text-yellow";
     } else {
@@ -55,16 +47,15 @@ app.post("/calculate-bmi", (req, res) => {
     }
 
     resultHtml = `
-            <div class="result-box">
-                <h2>Your BMI is: ${bmi}</h2>
-                <p>Category: <span class="${colorClass}">${category}</span></p>
-                <a href="/" class="reset-btn">Calculate Again</a>
-            </div>
-        `;
+      <div class="result-box">
+        <h2>Your BMI: ${bmi}</h2>
+        <p>Category: <span class="${colorClass}">${category}</span></p>
+        <a href="/" class="reset-btn">Calculate Again</a>
+      </div>
+    `;
   }
 
-  html = html.replace("", resultHtml);
-
+  const html = getHtmlPage().replace("{{result}}", resultHtml);
   res.send(html);
 });
 
